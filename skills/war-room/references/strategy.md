@@ -11,7 +11,7 @@ Decide who to target, why now, with which offering and from which LinkedIn profi
 
 ## Process
 
-1. **Say the offer in one sentence** a prospect would recognise. Match it to an offering from `list_products`. No match → a campaign needs one, created in Dashboard → Offerings. The offering is the AI's knowledge base in every conversation: vague offering, vague conversations.
+1. **Say the offer in one sentence** a prospect would recognise. Match it to an offering from `list_products`. No match → create one with `create_product` (or in Dashboard → Offerings). The offering is the AI's knowledge base in every conversation: vague offering, vague conversations.
 2. **Name the buyer, the user and the champion.** Often different titles.
 3. **Must-have / nice-to-have / never.** Never wins. "Maybe" is a no until proven.
 4. **Pick 1-3 reasons to reach out now** that imply budget and timing: new role, funding, hiring for the function, expansion, a post about the problem. These shape the Lead Finder sentence and Intel's research.

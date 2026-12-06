@@ -30,7 +30,7 @@ So:
 |---|---|---|
 | `agentId` (LinkedIn profile) | `list_agents` → `id` | `get_agent`, `update_agent`, `pause_agent`, `resume_agent`, `create_campaign` |
 | `campaignId` | `list_campaigns` → `id` | campaign tools, `find_leads`, `get_lead_search`, `add_*`, `list_campaign_prospects` |
-| `productId` (an **offering**) | `list_products` → `id` | `create_campaign` |
+| `productId` (an **offering**) | `list_products` or `create_product` → `id` | `update_product`, `create_campaign` |
 | `promptId` | `list_prompts` → `id` | `get_prompt`, `update_prompt`, `create_campaign` |
 | **conversation id** | the row's top-level `id` in `list_campaign_prospects` / `search_prospects` | `get_prospect`, `pause_prospect`, `resume_prospect`, `qualify_prospect`, `update_prospect_custom_data` (their input is named `prospectId` or `chatId`, but both mean this conversation id) |
 | person id | the row's nested `prospect.id` | Matching only: it equals Lead Finder's `prospectId`. Never pass it to the conversation tools |
@@ -77,6 +77,8 @@ So:
 | `add_prospect` | `campaignId` **or** `groupId`, `linkedinUrl`, `name?`, `customData?` (≤ 3000), `email?`, `company?`, `jobTitle?` | One URL. A DNC match fails at once with `prospect_on_dnc_list`. Otherwise it starts a background import (returns a `listId`, can fail with `campaign_busy`). **Real outreach** |
 | `add_prospects_batch` | `campaignId` **or** `groupId`, `prospects: [{ linkedinUrl, name?, customData?, email?, company?, jobTitle? }]` | Starts a background import and returns at once with a `listId`. "N prospects added" means accepted, not imported. One malformed URL rejects the whole call with `validation_error`. A person who already has a conversation on the same profile gets no new one, but its customData is **replaced** by the one you send, or by the one built from `email` / `company` / `jobTitle` (both URL tools; see `launch.md`). With `groupId` the list is split across the group's campaigns by their weights (the response lists each campaign's `listId`), and a person already in the group is skipped. **Real outreach** |
 | `update_prospect_custom_data` | `chatId` (conversation id), `customData` (≤ 3000, `""` clears) | Replaces that conversation's customData. You cannot read the current value first |
+| `create_product` | `name` (3-100), `description` (10-20000) | Creates a new offering (product) in the workspace. Counts against plan `maxProducts` |
+| `update_product` | `productId`, `name?` (3-100), `description?` (10-20000) | Partial update on an existing offering (at least one field required). Affects campaigns using it |
 | `create_campaign` | `name`, `productId`, `promptId`, `agentId`, `variables?`, `preventAutoStart?` | Created `paused` with `preventAutoStart: true`, otherwise `active`. Always pass `true` |
 | `update_campaign` | `campaignId`, `name?`, `variables?` | `variables` **replaces the whole set**; you cannot read the current set |
 | `pause_campaign` / `resume_campaign` | `campaignId` | Resume sets `active` from **any** status and clears `preventAutoStart`; fails only with `prompt_required` or `agent_restricted`. Only resume a `paused` campaign, or a `prospects_needed` one you just added people to |
@@ -92,7 +94,7 @@ So:
 
 ## Not possible over MCP (send the user to the dashboard)
 
-Connect or re-login a LinkedIn profile · create an offering or prompt · Sandbox tests · custom qualification criteria (campaign → Qualification) · send a manual message (Inbox) · Monitors (Dashboard → Monitors) · Sales Navigator / CSV imports · company or bulk DNC · delete prospects or campaigns · see a campaign's prompt, variables or `preventAutoStart` · see a profile's configured daily min/max · billing.
+Connect or re-login a LinkedIn profile · create a prompt · Sandbox tests · custom qualification criteria (campaign → Qualification) · send a manual message (Inbox) · Monitors (Dashboard → Monitors) · Sales Navigator / CSV imports · company or bulk DNC · delete prospects or campaigns · see a campaign's prompt, variables or `preventAutoStart` · see a profile's configured daily min/max · billing.
 
 ## Errors
 
