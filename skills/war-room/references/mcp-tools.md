@@ -85,7 +85,7 @@ So:
 | `list_webhooks` / `list_webhook_events` | Webhooks | Real events: `linkedin.message.sent`, `linkedin.message.received`, `linkedin.invitation.sent`, `linkedin.invitation.accepted`. Ignore other names in tool descriptions |
 | `list_workspaces` | Agency client workspaces | Agency workspaces only |
 | `get_workspace_context` | Workspace, connection type and role, features on/off | Call first |
-| `list_prospects({ campaignId?, status?, limit?, offset? })` | Same rows as `search_prospects` | `status`: pending, contacted, replied, qualified, closed. Same one-page filter limit as `search_prospects`: prefer `list_campaign_prospects` |
+| `list_prospects({ campaignId?, status?, limit?, offset? })` | With `campaignId`: the same rows as `list_campaign_prospects`; without: the rows of `search_prospects` | `status` (pending, contacted, replied, qualified, closed) needs `campaignId` and is filtered across the whole campaign |
 | `get_campaign_analytics(campaignId)` | One campaign's counters, status and qualification split, daily activity for the last 30 days | |
 | `get_campaign_group(groupId)` / `get_group_lead(chatId)` | One group / one person's group record (`{ lead: null }` outside a group) | |
 | `preview_campaign_group({ campaignIds, groupId? })` | Whether campaigns can join and how many people they share | Changes nothing |
