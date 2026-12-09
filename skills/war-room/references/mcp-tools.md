@@ -47,7 +47,7 @@ So:
 | person id | the row's nested `prospect.id` | Matching only: it equals Lead Finder's `prospectId`. Never pass it to the conversation tools |
 | `searchId` | `find_leads` | `get_lead_search`, `find_more_leads`, `add_leads_to_campaign` |
 | `dncId` | `check_dnc(url)` → `data.entry` (`$id` or `id`) | `remove_dnc` |
-| `groupId` | `list_campaign_groups` / `create_campaign_group` → `id` | group tools, `add_prospect`, `add_prospects_batch`, `create_monitor_rule`, `add_monitor_leads` |
+| `groupId` | `list_campaign_groups` / `create_campaign_group` → `id` | group tools, `add_prospect`, `add_prospects_batch`, `add_leads_to_campaign`, `create_monitor_rule`, `add_monitor_leads` |
 | `leadId` (a person in a group) | `get_group_lead(chatId)` → `lead.leadId` | `set_group_lead_owner`, `stop_group_lead` |
 | `ruleId`, `sourceId`, `leadMagnetId`, feed `eventId` | `list_monitor_rules`, `list_monitor_sources`, `list_lead_magnets`, `list_monitor_feed` | monitor tools |
 | `actionId` | `list_campaign_actions` / `create_campaign_action` | `update_campaign_action` |
@@ -107,7 +107,7 @@ So:
 |---|---|---|
 | `find_leads` | `description` (always required, even when paging), `campaignId?`, `searchId?`, `cursor?` (the previous `nextCursor`), `limit?` 1-50, `searchOutside?` | Starts or refines a Lead Finder search. See `lead-finding.md` |
 | `find_more_leads` | `searchId` | One more outside round (uses an outside-search slot) |
-| `add_leads_to_campaign` | `searchId`, `campaignId`, and exactly one of `prospectIds` (preferred) or `count` | Imports Lead Finder leads. Skips people the campaign already works and DNC entries. A search can be imported once. **Real outreach** (see `launch.md`) |
+| `add_leads_to_campaign` | `searchId`, `campaignId` (or `groupId` from `list_campaign_groups` when the workspace has campaign groups; never both), and exactly one of `prospectIds` (preferred) or `count` | Imports Lead Finder leads; with `groupId` each lead goes to one campaign of the group by weight. Skips people the campaign already works and DNC entries. A search can be imported once. **Real outreach** (see `launch.md`) |
 | `list_campaign_groups` | — | Campaign groups: `id`, `name`, `paused`, `members: [{ campaignId, name, weight, agentId, status }]`, `stats` (`people`, `contacted`, `connected`, `replied`, `qualified`, `retargeted`, `rescued`, `review`). A group is several campaigns (each on its own LinkedIn profile) sharing one lead pool; inside a group a person has one active conversation |
 | `add_prospect` | `campaignId` **or** `groupId`, `linkedinUrl`, `name?`, `customData?` (≤ 3000), `email?`, `company?`, `jobTitle?` | One URL. A DNC match fails at once with `prospect_on_dnc_list`. Otherwise it starts a background import (returns a `listId`, can fail with `campaign_busy`). **Real outreach** |
 | `add_prospects_batch` | `campaignId` **or** `groupId`, `prospects: [{ linkedinUrl, name?, customData?, email?, company?, jobTitle? }]` | Starts a background import and returns at once with a `listId`. "N prospects added" means accepted, not imported. One malformed URL rejects the whole call with `validation_error`. A person who already has a conversation on the same profile gets no new one, but its customData is **replaced** by the one you send, or by the one built from `email` / `company` / `jobTitle` (both URL tools; see `launch.md`). With `groupId` the list is split across the group's campaigns by their weights (the response lists each campaign's `listId`), and a person already in the group is skipped. **Real outreach** |
