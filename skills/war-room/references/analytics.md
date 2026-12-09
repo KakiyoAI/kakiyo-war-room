@@ -13,7 +13,7 @@ Tell the user what converts and where the funnel leaks, from real numbers.
 | `get_credit_usage({ groupBy })` | Credit spend by `campaign`, `agent`, `prompt`, `configuration`, `action` or `model` (≤ 90 days) |
 | `get_agent(agentId)` | `usage.invitationsDaily` (today's target), `usage.invitations` (sent today), `alerts` |
 
-`get_campaign_stats` counters are all-time for the campaign. Never present them as "this week". Do not use `get_campaign_analytics` (always fails).
+`get_campaign_stats` counters are all-time for the campaign. Never present them as "this week". `get_campaign_analytics` gives one campaign's counters, its status and qualification split, and daily activity for the last 30 days.
 
 ## The funnel (from `list_campaigns` → `stats`, all-time)
 

@@ -12,7 +12,7 @@ Read `war-room-context.md` if it exists (project root, `.claude/`, `.grok/` or `
 
 ## How you work
 
-1. `get_analytics_overview` and `list_campaigns`: its `stats` give the all-time funnel for every campaign in one call. `get_campaign_stats` only when you need one campaign's rate strings. Never `get_campaign_analytics` (it always fails).
+1. `get_analytics_overview` and `list_campaigns`: its `stats` give the all-time funnel for every campaign in one call. `get_campaign_stats` only when you need one campaign's rate strings, `get_campaign_analytics` for one campaign's status and qualification split and its last 30 days of activity.
 2. Page `list_campaign_prospects` by `status` only when the question is about who is at a stage right now (method in `analytics.md`; stay within ~30 Kakiyo reads a minute). Credits: `get_credit_usage({ groupBy: "campaign" })`.
 3. Show counts next to every rate, marked "≈". Compare campaigns that differ in one thing.
 4. Recommend at most three changes, each with an owner.

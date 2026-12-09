@@ -4,6 +4,17 @@ Server: `https://api.kakiyo.com/mcp` (OAuth). Every tool needs the `mcp:read` sc
 
 The live tool list is the contract. If a name here is missing or different, use the live one.
 
+## Which tools you see
+
+The list is tailored to the workspace on every request. Call `get_workspace_context` first: it returns the workspace, the connection (`oauth` = a signed-in person with a `role`; `api_key` = team key, acts as admin, no person) and which features are on.
+
+- A feature switched off for the workspace (for example `campaign_groups`, `lead_radar` monitors, `lead_magnets`, `campaign_actions`, `webhooks`, `integrations`, `sales_navigator_import`, `lead_finder`) hides its tools. Betas (`email_outreach`, `calendar_integrations`, `lead_showcase`) show only for workspaces Kakiyo switched them on for.
+- Monitors and Lead Finder need a live trial or paid subscription. Client-workspace tools need an agency workspace; `create_workspace` needs the agency plan.
+- Tools that act as a person (`review_email_draft`, `approve_all_email_drafts`, `update_campaign_email_settings`, `create_meeting_type`, `match_booking`) need an OAuth connection, never an API key.
+- Many changes need a team owner or admin (team qualification, every monitor change). A `member` gets `forbidden`.
+- A tool from an older list that is now hidden answers `feature_unavailable`, `user_required`, `not_an_agency` or `subscription_inactive`. Do not retry; tell the user. Assistants cache the list: in Claude, disconnect and reconnect the Kakiyo connector to see newly enabled tools (otherwise it refreshes by itself after an hour to a day); in Cursor, quit and reopen.
+- There are **no delete tools** for the newer features (groups, rules, sources, lead magnets, actions, templates): pause or disable instead, or send the user to the dashboard.
+
 Most tools proxy Kakiyo's REST API and return its JSON body as text. You never see HTTP status codes or headers, only the body (`{ "error": "...", "message": "..." }` on failure). Lead Finder tools return structured results with a `next` field: **follow `next`**.
 
 ## Call budget (read this before any batch)
@@ -36,6 +47,16 @@ So:
 | person id | the row's nested `prospect.id` | Matching only: it equals Lead Finder's `prospectId`. Never pass it to the conversation tools |
 | `searchId` | `find_leads` | `get_lead_search`, `find_more_leads`, `add_leads_to_campaign` |
 | `dncId` | `check_dnc(url)` → `data.entry` (`$id` or `id`) | `remove_dnc` |
+| `groupId` | `list_campaign_groups` / `create_campaign_group` → `id` | group tools, `add_prospect`, `add_prospects_batch`, `create_monitor_rule`, `add_monitor_leads` |
+| `leadId` (a person in a group) | `get_group_lead(chatId)` → `lead.leadId` | `set_group_lead_owner`, `stop_group_lead` |
+| `ruleId`, `sourceId`, `leadMagnetId`, feed `eventId` | `list_monitor_rules`, `list_monitor_sources`, `list_lead_magnets`, `list_monitor_feed` | monitor tools |
+| `actionId` | `list_campaign_actions` / `create_campaign_action` | `update_campaign_action` |
+| `templateId` | `list_sequence_templates` (`std_*` = standard) | `save_campaign_sequence`, `update_sequence_template` (team ones only) |
+| `messageId` (email draft), `emailChatId` | `list_email_drafts`, `get_conversation_email` | `edit_email_draft`, `review_email_draft`, `update_email_thread` |
+| `calendarId`, `bookingId` | `list_calendars`, `list_calendar_bookings` | `list_meeting_types`, `create_meeting_type`, `match_booking` |
+| `integrationId` + `provider` | `list_crm_integrations` | CRM tools |
+| `listId` (import) | `add_prospects_batch`, `add_prospects_round_robin` | `get_import_status` |
+| Sales Navigator `sourceId` | `list_sales_navigator_imports` | `continue_sales_navigator_import` |
 
 **Lead Finder lead → its conversation:** after an import, page `list_campaign_prospects({ campaignId })` and match `row.prospect.id === lead.prospectId` (fallback: the same LinkedIn slug, i.e. the part after `/in/`, URL-decoded and lower-cased; stored URLs look like `linkedin.com/in/<slug>`, so never compare whole URLs). Then use `row.id`.
 
@@ -45,7 +66,8 @@ So:
 |---|---|---|
 | `verify_api_key` | `{ status: "success", teamId }` | Read scope only |
 | `list_agents` / `get_agent` | `id`, `name`, `status`, `linkedinUrl`, `usage { invitations, invitationsDaily, messages, messagesDaily, nextInvitation, nextMessage, workingHours { days, start, stop, timezone } }`, `alerts [{ type, subType, message, severity }]` | `invitationsDaily` = today's target (picked at random between the configured min and max at the profile's local midnight), `invitations` = sent today. `timezone` is a number of hours from UTC (0 = UTC or unset). `workingHours.days` is 7 digits **starting with Sunday** (`"0:1:1:1:1:1:0"` = Monday-Friday). The configured min/max and the `skipInNetwork` / `invitationsOnly` settings are **not** returned |
-| `list_campaigns` | `id`, `name`, `status`, `agent` (profile id), `product` (offering id), `createdAt`, `stats` | `stats` holds all-time counters: `prospects`, `invitationsSent`, `invitationsAccepted`, `alreadyConnected`, `waitingForConnection`, `invalidURL`, `needEmail`, `unreachable`, `noLongerInNetwork`, `blocked`, `initialMessages`, `followUpsSent`, `messagesSent`, `messagesReceived`, `prospectsAnswers`, `qualified`, `closed`, `pendingInvitations`. **No prompt id, no variables, no `preventAutoStart`.** Ask the user or `war-room-context.md` for those |
+| `list_campaigns` | `id`, `name`, `status`, `agent` (profile id), `product` (offering id), `createdAt`, `stats` | `stats` holds all-time counters: `prospects`, `invitationsSent`, `invitationsAccepted`, `alreadyConnected`, `waitingForConnection`, `invalidURL`, `needEmail`, `unreachable`, `noLongerInNetwork`, `blocked`, `initialMessages`, `followUpsSent`, `messagesSent`, `messagesReceived`, `prospectsAnswers`, `qualified`, `closed`, `pendingInvitations`. No prompt id or variables here: use `get_campaign` |
+| `get_campaign(campaignId)` | The campaign as the dashboard shows it: agent, offering, Instructions, variables (incl. `goalLink`), `conversationMode`, qualification settings, `interactionContext`, group | |
 | `get_campaign_stats(campaignId)` | `stats { prospects, pendingInvitations, prospectsAnswers, messages, qualified, closed, conversionRate, responseRate }` | All-time counters. `pendingInvitations` = people **queued, not yet invited**. Rates are strings (`"12.50%"`) |
 | `get_analytics_overview` | Workspace totals | |
 | `list_campaign_prospects({ campaignId, status?, isPaused?, hasResponded?, limit?, offset?, cursor? })` | A plain array of rows: `id` (conversation id), `status`, `paused`, `lastMessage` (a **timestamp** of the last message, either side; no text, no author), `prospect { id, name, url, headline, currentCompanyName, currentJobTitle, … }` | **The reliable way to list conversations.** Filters run in the database; rows are ordered by when the conversation was created, newest first. `limit` 1-100 (default 25). **Paging:** no "next" marker reaches you. Pass the **last row's `id` as `cursor`** for the next page, and stop when a page has fewer rows than `limit` (rarely a short page comes early; when an exact count matters, request one more page with the last `id`). (`offset` also works but can skip a row when one is dropped because its profile can't be loaded.) No total count |
@@ -61,10 +83,23 @@ So:
 | `get_credit_usage({ from?, to?, groupBy? })` | Totals, daily series, groups | ≤ 90 days. `groupBy`: `campaign`, `agent`, `prompt`, `configuration`, `action`, `model` |
 | `list_credit_requests` / `get_credit_request` | Detailed AI usage | |
 | `list_webhooks` / `list_webhook_events` | Webhooks | Real events: `linkedin.message.sent`, `linkedin.message.received`, `linkedin.invitation.sent`, `linkedin.invitation.accepted`. Ignore other names in tool descriptions |
-| `list_workspaces` | Agency client workspaces | Agency plan |
+| `list_workspaces` | Agency client workspaces | Agency workspaces only |
+| `get_workspace_context` | Workspace, connection type and role, features on/off | Call first |
+| `list_prospects({ campaignId?, status?, limit?, offset? })` | Same rows as `search_prospects` | `status`: pending, contacted, replied, qualified, closed. Same one-page filter limit as `search_prospects`: prefer `list_campaign_prospects` |
+| `get_campaign_analytics(campaignId)` | One campaign's counters, status and qualification split, daily activity for the last 30 days | |
+| `get_campaign_group(groupId)` / `get_group_lead(chatId)` | One group / one person's group record (`{ lead: null }` outside a group) | |
+| `preview_campaign_group({ campaignIds, groupId? })` | Whether campaigns can join and how many people they share | Changes nothing |
+| `get_campaign_sequence(campaignId)` / `list_sequence_templates` | Draft (`draft.revision`) and published sequence, `executionMode` / templates with their graphs | |
+| `list_campaign_actions({ campaignId | groupId })` / `list_conversation_actions(chatId)` | Actions with `webhookPath`; never the signing secret | |
+| `get_monitors_overview`, `list_monitor_sources`, `list_monitor_rules({ includeTemplates? })`, `list_monitor_feed({ status?, sourceId?, ruleId?, q?, cursor?, limit? })`, `preview_monitor_rule`, `list_lead_magnets`, `list_own_posts` | Monitors | `list_monitor_sources` returns `{ sources, limits }` |
+| `list_conversation_tags` | Tags used in the inbox | |
+| `list_sales_navigator_imports(campaignId)`, `get_import_status(listId)` | Import progress | |
+| `list_mailboxes` (with email credits), `get_campaign_email_settings`, `list_email_drafts`, `get_conversation_email` | Email outreach (beta) | Email Instructions are not exposed |
+| `list_calendars`, `list_meeting_types(calendarId)`, `list_calendar_bookings({ chatId? })` | Calendars (beta). Without `chatId`: unmatched bookings | Share a meeting type by setting it as `variables.goalLink` with `update_campaign` |
+| `list_crm_integrations`, `get_crm_integration_status` | HubSpot / Pipedrive | |
+| `get_lead_showcase(campaignId)` | Showcase progress (beta) | |
 | `get_lead_search({ searchId, campaignId?, waitSeconds?, seenProspectIds?, limit? })` | Outside-search leads (`phase: "searching"`) or import progress (`"importing"`, `"imported"`, `"failed"`) | Waits up to 25 s on the server. Do not add delays |
 
-**Do not call** `list_prospects` or `get_campaign_analytics`: both point at routes that do not exist and always fail. Use `list_campaign_prospects` and `get_campaign_stats` + `get_analytics_overview`.
 
 ## Write tools
 
@@ -90,11 +125,35 @@ So:
 | `add_dnc` | `url` (`reason` is accepted but not stored) | Blocks that person in every campaign |
 | `remove_dnc` | `dncId` | Unblocks |
 | Webhooks | `create_webhook`, `update_webhook`, `delete_webhook` | |
-| Workspaces | `create_workspace`, `delete_workspace` (permanent), `invite_client`, `remove_client`, `assign_agent_to_workspace`, `unassign_agent_from_workspace` | Agency plan |
+| Workspaces | `create_workspace`, `delete_workspace` (permanent), `invite_client`, `remove_client`, `assign_agent_to_workspace`, `unassign_agent_from_workspace` | Agency workspaces; `create_workspace` needs the agency plan |
+| `relaunch_agent` | `agentId` of an **ended** profile | Needs a free LinkedIn slot; the profile is usually signed in again from the dashboard |
+| `update_campaign_settings` | `campaignId` + any of `productId`, `promptId`, `conversationMode` (`autopilot` / `sequence` = Sequence only), `autoQualificationEnabled`, `qualificationCriteria` (≤ 1500, `null` removes), `interactionContext` | Same rules as the dashboard (Instructions must be LinkedIn `Messages`) |
+| `update_team_qualification` | `autoQualificationEnabled?`, `qualificationCriteria?` | Owner/admin only |
+| `create_prompt` | `name`, `model`, `type` (`Messages` / `Comment`) | New Instructions from the Kakiyo default; then `update_prompt` |
+| `add_prospects_round_robin` | `campaignIds` (2-25), `prospects` | Even split, one campaign per person. **Real outreach** |
+| `import_sales_navigator` / `continue_sales_navigator_import` | `campaignId`, `searchUrl`, `requestedCount?` (100/250/500) / `sourceId`, `action` (`continue` / `retry`) | Searches filtered on connection degree are refused. **Real outreach** |
+| `update_conversation_status` | `chatId`, `status` (`unqualified` / `reopened`) | `qualify_prospect` marks qualified |
+| `set_conversation_tags` | `chatId`, `tags: [{ title, colour? }]` | Replaces the full list; `[]` clears |
+| `add_dnc_batch` | `entries: [{ url, type?, name? }]` (≤ 500) | A company page URL blocks the whole company |
+| `test_webhook` | `event`, `data?` | Sends a test event to subscribed webhooks |
+| `create_campaign_group` | `name`, `members: [{ campaignId, weight }]`, `settings?` | Existing campaigns with a % split (weights are relative 0-100). Run `preview_campaign_group` first |
+| `update_campaign_group` | `groupId` + `name?`, `paused?`, `settings?`, `weights?` | `weights` must list **every** current member, else `members_changed` |
+| `add_campaigns_to_group` | `groupId`, `campaigns: [{ campaignId, weight }]` | Keeps current members; a member already in the group gives `already_in_group`. Removing a member is dashboard only |
+| `set_group_lead_owner` / `stop_group_lead` | `leadId` (+ `chatId`) | Switch the active conversation / stop the person across the group |
+| `save_campaign_sequence` | `campaignId`, `templateId` **or** `definition`, `expectedRevision?`, `keepInstructionFollowUps?` | Draft only. A 409 means the draft changed: read it again |
+| `publish_campaign_sequence` | `campaignId`, `expectedRevision?` | Goes live and writes its LinkedIn follow-ups into the Instructions (other campaigns on them change too). Unsupported shapes are refused. Confirm first |
+| `create_sequence_template` / `update_sequence_template` | `name`, `description?`, `definition` / `templateId`, `name?`, `description?` | Standard templates cannot change |
+| `create_campaign_action` / `update_campaign_action` | `campaignId` or `groupId`, `name` (≤ 60), `instructions?` (≤ 500) / `actionId` | The signing secret is only in the dashboard |
+| Monitor writes | `update_monitor_settings`, `add_monitor_sources` (≤ 20), `update_monitor_source` (pause/resume/rename), `create_monitor_rule`, `update_monitor_rule` (`enabled: false` to switch off), `reorder_monitor_rules`, `replay_monitor_rules` (last 14 days, ≤ 500 people), `add_monitor_leads` (feed `eventIds` → campaign or group) | Owner/admin only. Rules and replay add people to campaigns: **real outreach** |
+| Lead magnets | `create_lead_magnet`, `update_lead_magnet` (`enabled: false` to switch off) | Owner/admin only |
+| Email (beta) | `update_campaign_email_settings` (mailbox, `review` / `autopilot`), `edit_email_draft`, `review_email_draft` (`approve` sends a real email, `skip` ends that email side, `resend`), `approve_all_email_drafts` (needs `campaignId` or `chatIds`), `update_email_thread` (label / archive / read) | OAuth only for sending and mailbox choice. Show drafts and get the user's OK |
+| Calendars (beta) | `create_meeting_type`, `match_booking` | OAuth only |
+| CRM | `update_crm_integration_settings` (`settings` keys from its `config`), `sync_crm_integration` | |
+| `retry_lead_showcase` | `campaignId` | Beta |
 
 ## Not possible over MCP (send the user to the dashboard)
 
-Connect or re-login a LinkedIn profile · create a prompt · Sandbox tests · custom qualification criteria (campaign → Qualification) · send a manual message (Inbox) · Monitors (Dashboard → Monitors) · Sales Navigator / CSV imports · company or bulk DNC · delete prospects or campaigns · see a campaign's prompt, variables or `preventAutoStart` · see a profile's configured daily min/max · billing.
+Connect or re-login a LinkedIn profile · connect a mailbox, calendar or CRM (OAuth / API keys) · Sandbox tests and the Kakiyo AI Instructions editor · email Instructions · campaign action signing secrets · send a manual message (Inbox) · CSV imports · delete prospects or campaigns · delete or remove groups, group members, monitor sources, rules, lead magnets, actions or templates · see a profile's configured daily min/max · billing and team members.
 
 ## Errors
 
@@ -105,6 +164,12 @@ Connect or re-login a LinkedIn profile · create a prompt · Sandbox tests · cu
 | `invalid_request` | Missing or conflicting arguments | Read `message`, fix, resend once |
 | `subscription_inactive`, `subscription_required`, `invalid_plan` | No active or trial plan | Stop. Point to Dashboard → Billing |
 | `feature_unavailable` | Feature switched off for this workspace | Tell the user; contact Kakiyo |
+| `user_required` | Tool acts as a person; connected with an API key | Reconnect with OAuth (signed-in Kakiyo account) |
+| `not_an_agency` | Agency-only tool | Stop |
+| `invalid_characters` | Input contains a null character | Clean the text and resend |
+| `already_in_group`, `members_changed` | Group membership differs from what you sent | `get_campaign_group`, then resend with the current members |
+| `template_not_found`, `sequence_shape_unsupported`, `sequence_already_published` | Sequence problem | Use an id from `list_sequence_templates`; read the message; nothing to publish |
+| `invalid_url`, `not_your_profile`, `monitor_limit_reached` | Monitor source refused | Fix the URL (LinkedIn profile or company page) / use `expert` / free a slot |
 | `forbidden`, `not_found`, `campaign_not_found`, `search_not_found` | Wrong or other team's id | Re-list; never guess ids |
 | `product_not_found`, `prompt_not_found`, `agent_not_found` | Wrong id for `create_campaign` | Re-list offerings / prompts / profiles |
 | `limit_reached` | Plan's campaign limit | Reuse a campaign or upgrade |
