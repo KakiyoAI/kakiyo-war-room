@@ -10,7 +10,7 @@ The list is tailored to the workspace on every request. Call `get_workspace_cont
 
 - A feature switched off for the workspace (for example `campaign_groups`, `lead_radar` monitors, `lead_magnets`, `campaign_actions`, `webhooks`, `integrations`, `sales_navigator_import`, `lead_finder`) hides its tools. Betas (`email_outreach`, `calendar_integrations`, `lead_showcase`) show only for workspaces Kakiyo switched them on for.
 - Monitors and Lead Finder need a live trial or paid subscription. Client-workspace tools need an agency workspace; `create_workspace` needs the agency plan.
-- Tools that act as a person (`review_email_draft`, `approve_all_email_drafts`, `update_campaign_email_settings`, `create_meeting_type`, `match_booking`) need an OAuth connection, never an API key.
+- Tools that act as a person (`review_email_draft`, `approve_all_email_drafts`, `update_campaign_email_settings`, `recheck_mailbox_dns`, `update_mailbox_volume`, `create_meeting_type`, `match_booking`) need an OAuth connection, never an API key.
 - Many changes need a team owner or admin (team qualification, every monitor change). A `member` gets `forbidden`.
 - A tool from an older list that is now hidden answers `feature_unavailable`, `user_required`, `not_an_agency` or `subscription_inactive`. Do not retry; tell the user. Assistants cache the list: in Claude, disconnect and reconnect the Kakiyo connector to see newly enabled tools (otherwise it refreshes by itself after an hour to a day); in Cursor, quit and reopen.
 - There are **no delete tools** for the newer features (groups, rules, sources, lead magnets, actions, templates): pause or disable instead, or send the user to the dashboard.
@@ -53,6 +53,7 @@ So:
 | `actionId` | `list_campaign_actions` / `create_campaign_action` | `update_campaign_action` |
 | `templateId` | `list_sequence_templates` (`std_*` = standard) | `save_campaign_sequence`, `update_sequence_template` (team ones only) |
 | `messageId` (email draft), `emailChatId` | `list_email_drafts`, `get_conversation_email` | `edit_email_draft`, `review_email_draft`, `update_email_thread` |
+| `mailboxId` | `list_mailboxes` → `mailboxes[].id` | `get_mailbox_health`, `recheck_mailbox_dns`, `update_mailbox_volume` |
 | `calendarId`, `bookingId` | `list_calendars`, `list_calendar_bookings` | `list_meeting_types`, `create_meeting_type`, `match_booking` |
 | `integrationId` + `provider` | `list_crm_integrations` | CRM tools |
 | `listId` (import) | `add_prospects_batch`, `add_prospects_round_robin` | `get_import_status` |
@@ -95,6 +96,7 @@ So:
 | `list_conversation_tags` | Tags used in the inbox | |
 | `list_sales_navigator_imports(campaignId)`, `get_import_status(listId)` | Import progress | |
 | `list_mailboxes` (with email credits), `get_campaign_email_settings`, `list_email_drafts`, `get_conversation_email` | Email outreach (beta) | Email Instructions are not exposed |
+| `get_mailbox_health` | Email outreach (beta) | Read `warmup.ready`, `reason`, `checkedAt`, `dns`, seven-day `metrics`, `currentLimit` and `maxLimit` under `warmup`. Report `dailyCap` (campaign target), `capToday` (zero until ready), `sentToday` and `rampDay` separately |
 | `list_calendars`, `list_meeting_types(calendarId)`, `list_calendar_bookings({ chatId? })` | Calendars (beta). Without `chatId`: unmatched bookings | Share a meeting type by setting it as `variables.goalLink` with `update_campaign` |
 | `list_crm_integrations`, `get_crm_integration_status` | HubSpot / Pipedrive | |
 | `get_lead_showcase(campaignId)` | Showcase progress (beta) | |
@@ -147,13 +149,14 @@ So:
 | Monitor writes | `update_monitor_settings`, `add_monitor_sources` (≤ 20), `update_monitor_source` (pause/resume/rename), `create_monitor_rule`, `update_monitor_rule` (`enabled: false` to switch off), `reorder_monitor_rules`, `replay_monitor_rules` (last 14 days, ≤ 500 people), `add_monitor_leads` (feed `eventIds` → campaign or group) | Owner/admin only. Rules and replay add people to campaigns: **real outreach** |
 | Lead magnets | `create_lead_magnet`, `update_lead_magnet` (`enabled: false` to switch off) | Owner/admin only |
 | Email (beta) | `update_campaign_email_settings` (mailbox, `review` / `autopilot`), `edit_email_draft`, `review_email_draft` (`approve` sends a real email, `skip` ends that email side, `resend`), `approve_all_email_drafts` (needs `campaignId` or `chatIds`), `update_email_thread` (label / archive / read) | OAuth only for sending and mailbox choice. Show drafts and get the user's OK |
+| Mailbox Health (email beta) | `recheck_mailbox_dns` queues a setup check (respect `warmup.nextRecheckAt`). `update_mailbox_volume` changes the shared target for all campaigns on the mailbox | OAuth, connector or workspace owner/admin. Ask first. Read health, explain the exact target, warm-up ceiling and spam or account restriction risks, get explicit approval and pass `confirmed: true` and `expectedCap: capToday` (0–30). `rampEnabled: false` requires `dailyCap` (1–30); `true` restores 20/day, omit `dailyCap`. Both ramp automatically. Never auto-retry a stale limit |
 | Calendars (beta) | `create_meeting_type`, `match_booking` | OAuth only |
 | CRM | `update_crm_integration_settings` (`settings` keys from its `config`), `sync_crm_integration` | |
 | `retry_lead_showcase` | `campaignId` | Beta |
 
 ## Not possible over MCP (send the user to the dashboard)
 
-Connect or re-login a LinkedIn profile · connect a mailbox, calendar or CRM (OAuth / API keys) · Sandbox tests and the Kakiyo AI Instructions editor · email Instructions · campaign action signing secrets · send a manual message (Inbox) · CSV imports · delete prospects or campaigns · delete or remove groups, group members, monitor sources, rules, lead magnets, actions or templates · see a profile's configured daily min/max · billing and team members.
+Connect or re-login a LinkedIn profile · connect, reconnect or disconnect a mailbox (automatic warm-up) · connect a calendar or CRM (OAuth / API keys) · Sandbox tests and the Kakiyo AI Instructions editor · email Instructions · campaign action signing secrets · send a manual message (Inbox) · CSV imports · delete prospects or campaigns · delete or remove groups, group members, monitor sources, rules, lead magnets, actions or templates · see a profile's configured daily min/max · billing and team members.
 
 ## Errors
 
