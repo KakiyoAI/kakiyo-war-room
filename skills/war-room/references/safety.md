@@ -40,6 +40,14 @@ Other settings:
 
 LinkedIn warnings or unusual alerts on a `running` profile → propose `pause_agent` right away, then contact support. Never "test" by resuming. Don't call `pause_agent` on a profile that is already stopped (`credits_needed`, `auth_needed`, `team_paused`, `payment_paused`, `disabled`): it overwrites that status and breaks its automatic recovery (a paused `disabled` + `no_campaigns` profile no longer restarts by itself).
 
+## Mailbox Health (email outreach beta)
+
+Use `list_mailboxes`, then `get_mailbox_health({ mailboxId })` for the sender. Warm-up starts automatically when Gmail connects and stops on disconnect. Check `warmup.ready` and report `warmup.reason` and `warmup.checkedAt`. Neither passing DNS nor a high seven-day delivery rate establishes readiness. For `reconnect_required`, ask the person who connected Gmail to reconnect in Accounts.
+
+Until ready, cold email stays at zero. A prospect with an eligible LinkedIn path can continue there; skipped email steps are never replayed. Otherwise email waits. Do not rewrite the sequence or increase the target to get past a hold.
+
+The daily allowance is shared across campaigns. Active days 1–2 allow up to 5 emails, 3–5 up to 10, 6–7 up to 15, 8–12 up to 20, then the chosen target (default 20, maximum 30). Lower targets always apply. Only a UTC day with a confirmed campaign send advances the ramp, and `warmup.hold` freezes it. Warm-up volume adjusts separately, up to twice the target (minimum 5).
+
 ## "Nothing is sending": diagnosis
 
 1. `get_agent`: status (`credits_needed`, `auth_needed`, `paused`…), `alerts`, `usage.nextInvitation` / `nextMessage`, `usage.invitations` vs `invitationsDaily` (today's target already reached?), `workingHours` (outside hours or an off day?).
