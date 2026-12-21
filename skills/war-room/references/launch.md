@@ -65,7 +65,7 @@ Output, plus the numbers above:
 | Restart a `paused` profile | `resume_agent` | Approve. Only from `paused`, only with no alerts |
 | Change hours / limits | `update_agent` | Approve. Inside `safety.md`. New limits apply from the profile's next local midnight; to stop today's sending, `pause_agent` |
 | Rename / change campaign variables | `update_campaign` | Approve. `variables` replaces the whole set and MCP can't read the current one: ask the user for the full set. Never reuse a built-in variable name |
-| Take over one conversation | `pause_prospect(conversation id)` | Confirm |
+| Temporarily pause one conversation | `pause_prospect(conversation id)` | Confirm. For a manual reply in either mode, direct the user to Inbox (see `inbox.md`). No pause is needed |
 
 ## Output
 
