@@ -43,7 +43,7 @@ Quote the prospect. Never upgrade politeness into interest.
 
 `pause_prospect(conversation id)` temporarily stops automated outreach. `resume_prospect(conversation id)` can lift that pause. Ownership is separate.
 
-With Unibox enabled, direct the user to Dashboard → Inbox for an eligible LinkedIn conversation (status 3–6) in an active campaign. In Autopilot they choose **Take over** before writing. In Sequence only they confirm takeover at first send if prompted. LinkedIn and email automation stay off for this chat until they explicitly choose **Return to Autopilot**. Sync continues. War Room never changes ownership. See `statuses.md` for delivery states.
+With Unibox enabled, direct the user to Dashboard → Inbox for an eligible LinkedIn conversation (status 3–6) in an active campaign. Users can write and send directly in either mode. Autopilot uses delivered messages in future replies. War Room never changes ownership. See `statuses.md` for delivery states.
 
 ## Output
 

@@ -4,7 +4,7 @@ The LinkedIn account belongs to a real person. Protect it over any volume target
 
 ## Manual LinkedIn replies (Unibox)
 
-War Room never drafts, sends, changes ownership or switches modes for a reply. Unibox supports Sequence only and human-owned Autopilot chats. Direct the user to Inbox for takeover or return. A manual message can dispatch immediately outside normal hours or wait if the profile is busy. The default limit is three per LinkedIn profile in a rolling 20 minutes, configurable up to five. Takeover keeps automation off for that conversation until explicit return, even if delivery fails.
+War Room never drafts, sends, changes ownership or switches modes for a reply. Direct the user to Inbox. Unibox supports direct replies in both modes, preserving existing pauses and ownership. A manual message can dispatch immediately outside normal hours or wait if the profile is busy. The default limit is three per LinkedIn profile in a rolling 20 minutes, configurable up to five.
 
 The conversation revision can stay the same across successive manual sends. Every new message needs fresh approval and its own key. If the conversation changes, review it with the user. Never retry `unknown` or treat a queued reply as sent.
 

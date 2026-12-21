@@ -27,7 +27,7 @@ Kakiyo qualifies conversations itself (auto-qualification). `qualify_prospect` i
 
 ## Manual LinkedIn delivery (`list_manual_linkedin_messages`)
 
-`queued`, `preparing` and `sending` are pending. Only `sent` confirms a send. For `review`, ask the user to inspect the latest conversation. For `failed`, report `reason`. For `unknown`, the message may already have gone out: check LinkedIn and **never retry**. `delivery_recheck_pending` blocks new sends until a verified read. A handoff survives all outcomes.
+`queued`, `preparing` and `sending` are pending. Only `sent` confirms a send. `review` with `autopilot_reply` means cancelled because a new reply arrived. For other `review` items, ask the user to inspect the conversation. For `failed`, report `reason`. For `unknown`, the message may already have gone out: check LinkedIn and **never retry**. `delivery_recheck_pending` and `reply_sync_pending` block new sends until a verified read. A handoff survives all outcomes.
 
 ## LinkedIn profile (agent) status (`status` from `list_agents` / `get_agent`)
 
