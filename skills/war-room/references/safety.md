@@ -2,6 +2,12 @@
 
 The LinkedIn account belongs to a real person. Protect it over any volume target.
 
+## Manual LinkedIn replies (Unibox)
+
+War Room never drafts, sends, changes ownership or switches modes for a reply. Unibox supports Sequence only and human-owned Autopilot chats. Direct the user to Inbox for takeover or return. A manual message can dispatch immediately outside normal hours or wait if the profile is busy. The default limit is three per LinkedIn profile in a rolling 20 minutes, configurable up to five. Takeover keeps automation off for that conversation until explicit return, even if delivery fails.
+
+The conversation revision can stay the same across successive manual sends. Every new message needs fresh approval and its own key. If the conversation changes, review it with the user. Never retry `unknown` or treat a queued reply as sent.
+
 ## Daily limits (`update_agent`)
 
 `update_agent({ agentId, limits: { invitationsMin, invitationsMax, messagesMin, messagesMax } })`. Whole numbers: `invitationsMin` 1-100, `invitationsMax` 2-100, `messagesMin` 1-500, `messagesMax` 2-500. Kakiyo picks a random value between min and max each day. **Always send min and max together**, with min below max: the API doesn't check the order.

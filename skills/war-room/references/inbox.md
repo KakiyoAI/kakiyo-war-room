@@ -1,6 +1,6 @@
 # Inbox: Inbox Watch
 
-Kakiyo's AI is already replying to these people. Your job: read what is happening, find the conversations that need a human, and flag what the AI gets wrong. **You never write replies for Kakiyo to send**, and there is no send tool.
+Read what is happening, find the conversations that need a human, and flag what the AI gets wrong. **Never write or send replies**, even when the connected account has Unibox.
 
 ## Finding conversations
 
@@ -8,7 +8,7 @@ Work **campaign by campaign** with `list_campaign_prospects` (it filters in the 
 
 For each active campaign (from `list_campaigns`):
 
-1. `list_campaign_prospects({ campaignId, status: 4, limit: 100 })`: replied, AI handling it.
+1. `list_campaign_prospects({ campaignId, status: 4, limit: 100 })`: replied. Check for a handoff before assuming the AI is handling it.
 2. `list_campaign_prospects({ campaignId, status: 5, limit: 100 })`: qualified; a human should look at every one.
 3. `list_campaign_prospects({ campaignId, status: 6, limit: 100 })`: closed as unqualified. Check the first page for stop requests and wrong closes.
 
@@ -41,7 +41,9 @@ Quote the prospect. Never upgrade politeness into interest.
 
 ## Taking over
 
-`pause_prospect(conversation id)` turns the AI off for that one person; the user replies from Dashboard → Inbox or LinkedIn. `resume_prospect(conversation id)` turns it back on; the AI reads the whole history, including the human's messages, and continues.
+`pause_prospect(conversation id)` temporarily stops automated outreach. `resume_prospect(conversation id)` can lift that pause. Ownership is separate.
+
+With Unibox enabled, direct the user to Dashboard → Inbox for an eligible LinkedIn conversation (status 3–6) in an active campaign. In Autopilot they choose **Take over** before writing. In Sequence only they confirm takeover at first send if prompted. LinkedIn and email automation stay off for this chat until they explicitly choose **Return to Autopilot**. Sync continues. War Room never changes ownership. See `statuses.md` for delivery states.
 
 ## Output
 

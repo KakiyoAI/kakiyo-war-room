@@ -10,6 +10,7 @@ The list is tailored to the workspace on every request. Call `get_workspace_cont
 
 - A feature switched off for the workspace (for example `campaign_groups`, `lead_radar` monitors, `lead_magnets`, `campaign_actions`, `webhooks`, `integrations`, `sales_navigator_import`, `lead_finder`) hides its tools. Betas (`email_outreach`, `calendar_integrations`, `lead_showcase`) show only for workspaces Kakiyo switched them on for.
 - Monitors and Lead Finder need a live trial or paid subscription. Client-workspace tools need an agency workspace; `create_workspace` needs the agency plan.
+- `list_manual_linkedin_messages`, `set_linkedin_chat_ownership` and `send_linkedin_message` require OAuth and `unibox` (off by default). War Room never drafts, sends, changes ownership or switches modes for a reply. Direct eligible users to Inbox.
 - Tools that act as a person (`review_email_draft`, `approve_all_email_drafts`, `update_campaign_email_settings`, `recheck_mailbox_dns`, `update_mailbox_volume`, `create_meeting_type`, `match_booking`) need an OAuth connection, never an API key.
 - Many changes need a team owner or admin (team qualification, every monitor change). A `member` gets `forbidden`.
 - A tool from an older list that is now hidden answers `feature_unavailable`, `user_required`, `not_an_agency` or `subscription_inactive`. Do not retry; tell the user. Assistants cache the list: in Claude, disconnect and reconnect the Kakiyo connector to see newly enabled tools (otherwise it refreshes by itself after an hour to a day); in Cursor, quit and reopen.
@@ -94,6 +95,7 @@ So:
 | `list_campaign_actions({ campaignId | groupId })` / `list_conversation_actions(chatId)` | Actions with `webhookPath`; never the signing secret | |
 | `get_monitors_overview`, `list_monitor_sources`, `list_monitor_rules({ includeTemplates? })`, `list_monitor_feed({ status?, sourceId?, ruleId?, q?, cursor?, limit? })`, `preview_monitor_rule`, `list_lead_magnets`, `list_own_posts` | Monitors | `list_monitor_sources` returns `{ sources, limits }` |
 | `list_conversation_tags` | Tags used in the inbox | |
+| `list_manual_linkedin_messages({ chatId })` | `conversationMode`, `eligible`, `reason`, `requiresTakeover`, `handedOff`, `canTakeOver`, `canReturnToAutopilot`, `ownershipReason`, `revision`, `historyRevision`, `messageCount`, `items` (last 20 manual sends) | Use the row's top-level `id` for `chatId`. For full history use `get_prospect`. Never retry `unknown` |
 | `list_sales_navigator_imports(campaignId)`, `get_import_status(listId)` | Import progress | |
 | `list_mailboxes` (with email credits), `get_campaign_email_settings`, `list_email_drafts`, `get_conversation_email` | Email outreach (beta) | Email Instructions are not exposed |
 | `get_mailbox_health` | Email outreach (beta) | Read `warmup.ready`, `reason`, `checkedAt`, `dns`, seven-day `metrics`, `currentLimit` and `maxLimit` under `warmup`. Report `dailyCap` (campaign target), `capToday` (zero until ready), `sentToday` and `rampDay` separately |
@@ -121,7 +123,9 @@ So:
 | `pause_campaign` / `resume_campaign` | `campaignId` | Resume sets `active` from **any** status and clears `preventAutoStart`; fails only with `prompt_required` or `agent_restricted`. Only resume a `paused` campaign, or a `prospects_needed` one you just added people to |
 | `update_agent` | `agentId`, `workingHours?`, `limits?`, `settings?` | See `safety.md`. `workingHours.days` starts with **Sunday**, despite the tool description saying Mon-Sun. New limits apply from the profile's next local midnight |
 | `pause_agent` / `resume_agent` | `agentId` | Neither checks the current status. Pause overwrites any status except `restricted`: only pause a `running` profile. Resume fails with `agent_has_alerts` while there are alerts: only resume a `paused` profile |
-| `pause_prospect` / `resume_prospect` | `chatId` | AI off / on for one conversation |
+| `pause_prospect` / `resume_prospect` | `chatId` | Temporary pause or resume. Resume cannot undo a handoff |
+| `set_linkedin_chat_ownership` (MCP reference only; never call from War Room) | `chatId`, `action` (`takeover` or `release`), current `revision`, `confirmed: true` | Explicit approval for one Autopilot chat. Takeover stops automated LinkedIn and email sends. Release preserves pauses. LinkedIn replies resume after a read-only sync. Email replies require receipt after release |
+| `send_linkedin_message` (MCP reference only; never call from War Room) | `chatId`, `content` (plain text up to 2,000 characters; web links and emoji allowed, no HTML, fenced code or SQL statements), current `revision`, unique `idempotencyKey` (8–100 ASCII letters, digits, `_`, `-`, `.`), `confirmed: true`; `confirmTakeover: true` when required in Sequence only | In an active campaign, Autopilot requires human ownership before sending. Confirm sender, recipient and exact text. Confirm takeover separately. See `safety.md` |
 | `qualify_prospect` | `chatId` | Sets status 5 |
 | `update_prompt` | `promptId` + only the sections you change | Affects every campaign using the prompt. See `playbook.md` |
 | `add_dnc` | `url` (`reason` is accepted but not stored) | Blocks that person in every campaign |
@@ -156,7 +160,7 @@ So:
 
 ## Not possible over MCP (send the user to the dashboard)
 
-Connect or re-login a LinkedIn profile · connect, reconnect or disconnect a mailbox (automatic warm-up) · connect a calendar or CRM (OAuth / API keys) · Sandbox tests and the Kakiyo AI Instructions editor · email Instructions · campaign action signing secrets · send a manual message (Inbox) · CSV imports · delete prospects or campaigns · delete or remove groups, group members, monitor sources, rules, lead magnets, actions or templates · see a profile's configured daily min/max · billing and team members.
+Connect or re-login a LinkedIn profile · connect, reconnect or disconnect a mailbox (automatic warm-up) · connect a calendar or CRM (OAuth / API keys) · Sandbox tests and the Kakiyo AI Instructions editor · email Instructions · campaign action signing secrets · CSV imports · delete prospects or campaigns · delete or remove groups, group members, monitor sources, rules, lead magnets, actions or templates · see a profile's configured daily min/max · billing and team members.
 
 ## Errors
 
