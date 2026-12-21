@@ -8,8 +8,8 @@
 | 1 | Invitation sent, waiting for acceptance | LinkedIn |
 | 2 | Invitation accepted | Kakiyo reads the profile and writes the first message |
 | 3 | First message sent (follow-ups go out from here if enabled) | Waiting for the prospect |
-| 4 | Prospect replied | Kakiyo's AI is handling it; Inbox Watch reviews |
-| 5 | Qualified | Kakiyo (or a human) marked it qualified. Inbox Watch reviews it; the AI stays on until someone pauses the conversation |
+| 4 | Prospect replied | Inbox Watch reviews. A human may already have taken over |
+| 5 | Qualified | Kakiyo or a human marked it qualified. Inbox Watch reviews |
 | 6 | Unqualified / closed (includes "not interested") | Nobody, but Inbox Watch checks for stop requests and wrong closes |
 | 7 | Skipped: already connected and `skipInNetwork` is on | Nobody |
 | 404 | Invalid LinkedIn URL | Nobody |
@@ -21,9 +21,13 @@
 
 `list_campaign_prospects` accepts `status` filters 0-7 and 502-505 only (404 and 501 can appear in rows but cannot be filtered).
 
-`paused: true` on a conversation = the AI is off for it; a human owns it.
+`paused: true` indicates a pause. A handoff survives Resume and campaign mode changes. The user can return that chat to Autopilot explicitly in Inbox.
 
 Kakiyo qualifies conversations itself (auto-qualification). `qualify_prospect` is for when a human decides.
+
+## Manual LinkedIn delivery (`list_manual_linkedin_messages`)
+
+`queued`, `preparing` and `sending` are pending. Only `sent` confirms a send. `review` with `autopilot_reply` means cancelled because a new reply arrived. For other `review` items, ask the user to inspect the conversation. For `failed`, report `reason`. For `unknown`, the message may already have gone out: check LinkedIn and **never retry**. `delivery_recheck_pending` and `reply_sync_pending` block new sends until a verified read. A handoff survives all outcomes.
 
 ## LinkedIn profile (agent) status (`status` from `list_agents` / `get_agent`)
 
