@@ -4,9 +4,11 @@ The LinkedIn account belongs to a real person. Protect it over any volume target
 
 ## Manual LinkedIn replies (Unibox)
 
-War Room never drafts, sends, changes ownership or switches modes for a reply. Direct the user to Inbox. Unibox supports direct replies in both modes, preserving existing pauses and ownership. A manual message can dispatch immediately outside normal hours or wait if the profile is busy. The default limit is three per LinkedIn profile in a rolling 20 minutes, configurable up to five.
+War Room never drafts, sends, edits, cancels, changes ownership or switches modes for a reply. Direct the user to Inbox even when `canManage` is true. Unibox preserves pauses and ownership in both modes. Dispatch can start outside normal hours.
 
-The conversation revision can stay the same across successive manual sends. Every new message needs fresh approval and its own key. If the conversation changes, review it with the user. Never retry `unknown` or treat a queued reply as sent.
+To protect the profile, recommend 3–4 manual messages per LinkedIn account per rolling 20 minutes (default 3, maximum 4), shared across chats, Inbox, REST and MCP. The server queues extra messages in order even with the dashboard closed. Each profile can have up to 20 outstanding messages. Drafts that haven't started after 8 hours move to review.
+
+Verified delivery adds the message to history and delays proactive LinkedIn follow-ups in that chat for 24 hours. AI replies continue where enabled. Never report a queued message as sent or retry after a timeout or `unknown` outcome.
 
 ## Daily limits (`update_agent`)
 

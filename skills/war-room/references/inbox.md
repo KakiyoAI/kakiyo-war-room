@@ -1,6 +1,6 @@
 # Inbox: Inbox Watch
 
-Read what is happening, find the conversations that need a human, and flag what the AI gets wrong. **Never write or send replies**, even when the connected account has Unibox.
+Read what is happening, find the conversations that need a human, and flag what the AI gets wrong. **Never write, send, edit or cancel replies**, even when Unibox shows `canManage: true`. Direct the user to Inbox to manage queued drafts.
 
 ## Finding conversations
 
