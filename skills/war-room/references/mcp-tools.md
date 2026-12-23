@@ -11,7 +11,7 @@ The list is tailored to the workspace on every request. Call `get_workspace_cont
 - A feature switched off for the workspace (for example `campaign_groups`, `lead_radar` monitors, `lead_magnets`, `campaign_actions`, `webhooks`, `integrations`, `sales_navigator_import`, `lead_finder`) hides its tools. Betas (`email_outreach`, `calendar_integrations`, `lead_showcase`) show only for workspaces Kakiyo switched them on for.
 - Monitors and Lead Finder need a live trial or paid subscription. Client-workspace tools need an agency workspace; `create_workspace` needs the agency plan.
 - `list_manual_linkedin_messages`, `set_linkedin_chat_ownership`, `send_linkedin_message` and `update_queued_linkedin_message` require user OAuth and `unibox` (off by default). War Room may only read the list. Never draft, send, edit, cancel, change ownership or switch modes for a reply. Direct users to Inbox.
-- Tools that act as a person (`review_email_draft`, `approve_all_email_drafts`, `update_campaign_email_settings`, `recheck_mailbox_dns`, `update_mailbox_volume`, `create_meeting_type`, `match_booking`) need an OAuth connection, never an API key.
+- Tools that act as a person (`review_email_draft`, `approve_all_email_drafts`, `update_campaign_email_settings`, `recheck_mailbox_dns`, `update_mailbox_volume`, `update_mailbox_warmup_language`, `create_meeting_type`, `match_booking`) need an OAuth connection, never an API key.
 - Many changes need a team owner or admin (team qualification, every monitor change). A `member` gets `forbidden`.
 - A tool from an older list that is now hidden answers `feature_unavailable`, `user_required`, `not_an_agency` or `subscription_inactive`. Do not retry; tell the user. Assistants cache the list: in Claude, disconnect and reconnect the Kakiyo connector to see newly enabled tools (otherwise it refreshes by itself after an hour to a day); in Cursor, quit and reopen.
 - There are **no delete tools** for the newer features (groups, rules, sources, lead magnets, actions, templates): pause or disable instead, or send the user to the dashboard.
@@ -54,7 +54,7 @@ So:
 | `actionId` | `list_campaign_actions` / `create_campaign_action` | `update_campaign_action` |
 | `templateId` | `list_sequence_templates` (`std_*` = standard) | `save_campaign_sequence`, `update_sequence_template` (team ones only) |
 | `messageId` (email draft), `emailChatId` | `list_email_drafts`, `get_conversation_email` | `edit_email_draft`, `review_email_draft`, `update_email_thread` |
-| `mailboxId` | `list_mailboxes` → `mailboxes[].id` | `get_mailbox_health`, `recheck_mailbox_dns`, `update_mailbox_volume` |
+| `mailboxId` | `list_mailboxes` → `mailboxes[].id` | `get_mailbox_health`, `recheck_mailbox_dns`, `update_mailbox_volume`, `update_mailbox_warmup_language` |
 | `calendarId`, `bookingId` | `list_calendars`, `list_calendar_bookings` | `list_meeting_types`, `create_meeting_type`, `match_booking` |
 | `integrationId` + `provider` | `list_crm_integrations` | CRM tools |
 | `listId` (import) | `add_prospects_batch`, `add_prospects_round_robin` | `get_import_status` |
@@ -155,6 +155,7 @@ So:
 | Lead magnets | `create_lead_magnet`, `update_lead_magnet` (`enabled: false` to switch off) | Owner/admin only |
 | Email (beta) | `update_campaign_email_settings` (mailbox, `review` / `autopilot`), `edit_email_draft`, `review_email_draft` (`approve` sends a real email, `skip` ends that email side, `resend`), `approve_all_email_drafts` (needs `campaignId` or `chatIds`), `update_email_thread` (label / archive / read) | OAuth only for sending and mailbox choice. Show drafts and get the user's OK |
 | Mailbox Health (email beta) | `recheck_mailbox_dns` queues a setup check (respect `warmup.nextRecheckAt`). `update_mailbox_volume` changes the shared target for all campaigns on the mailbox | OAuth, connector or workspace owner/admin. Read health, explain the exact target, warm-up ceiling and spam or account restriction risks. Above 30/day, warn about domain reputation damage and advise against it unless fully warmed with a strong reputation. Get explicit approval and pass `confirmed: true` and `expectedCap: capToday` (0–50). `rampEnabled: false` requires `dailyCap` (1–50); `true` restores 20/day, omit `dailyCap`. Both ramp automatically. Never auto-retry a stale limit |
+| Warm-up language (email beta) | `update_mailbox_warmup_language` changes warm-up emails only. `warmup.languageOverride` is the saved choice, `language` the last accepted or observed value. Check `languageStatus` and `personalizationStatus` separately | OAuth, connector or workspace owner/admin. Read `get_mailbox_health` first. Get explicit approval for the mailbox and language. Pass `mailboxId`, `language` (a supported name or `null` for Auto), `expectedVersion` copied from `warmup.languageVersion` and `confirmed: true`. On conflict, refresh health and ask again |
 | Calendars (beta) | `create_meeting_type`, `match_booking` | OAuth only |
 | CRM | `update_crm_integration_settings` (`settings` keys from its `config`), `sync_crm_integration` | |
 | `retry_lead_showcase` | `campaignId` | Beta |
